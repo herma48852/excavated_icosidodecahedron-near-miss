@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:,">
+    <title>Excavated Icosidodecahedron Toroid</title>
+    <!-- Three.js and OrbitControls CDNs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f4f4f6;
+            color: #1e1e24;
+        }
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        /* UI Overlay Container */
+        .ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+        }
+        .interactive {
+            pointer-events: auto;
+        }
+        /* Header Panel */
+        header {
+            background: rgba(18, 18, 20, 0.85);
+            backdrop-filter: blur(10px);
+            color: #fff;
+            padding: 15px 25px;
+            border-radius: 12px;
+            max-width: 450px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        header h1 {
+            font-size: 1.4rem;
+            margin-bottom: 5px;
+            background: linear-gradient(45deg, #ffd700, #ff8c00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        header p {
+            font-size: 0.85rem;
+            opacity: 0.8;
+            line-height: 1.4;
+        }
+        /* Details & Controls Panel */
+        .controls-panel {
+            background: rgba(18, 18, 20, 0.85);
+            backdrop-filter: blur(10px);
+            color: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            max-width: 450px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            border: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 10px;
+        }
+        .step-info {
+            min-height: 105px;
+            margin-bottom: 15px;
+        }
+        .step-info h3 {
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+            color: #ffd700;
+        }
+        .step-info p {
+            font-size: 0.85rem;
+            line-height: 1.5;
+            opacity: 0.9;
+        }
+        /* Progress Dots */
+        .step-dots {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding: 0 5px;
+        }
+        .step-dot {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: #3a3a40;
+            color: #a0a0a5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        .step-dot.active {
+            background: #ffd700;
+            color: #121214;
+            transform: scale(1.15);
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        .step-dot:hover {
+            background: #50505a;
+            color: #fff;
+        }
+        /* Controls Group */
+        .media-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .btn {
+            background: #3a3a40;
+            border: none;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.85rem;
+            transition: background 0.2s;
+            flex-grow: 1;
+            text-align: center;
+        }
+        .btn:hover {
+            background: #50505a;
+        }
+        .btn-primary {
+            background: #ffd700;
+            color: #121214;
+        }
+        .btn-primary:hover {
+            background: #ffea70;
+        }
+        /* Slider Styling */
+        .slider-container {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-bottom: 15px;
+        }
+        .slider-container label {
+            font-size: 0.75rem;
+            opacity: 0.7;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .range-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #3a3a40;
+            outline: none;
+        }
+        .range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffd700;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .range-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        /* Legend Panel */
+        .legend-panel {
+            background: rgba(18, 18, 20, 0.85);
+            backdrop-filter: blur(10px);
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 12px;
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 200px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .legend-panel h4 {
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            opacity: 0.8;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            margin-bottom: 6px;
+        }
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            border: 1px solid #000;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <div class="ui-overlay">
+        <header class="interactive">
+            <h1>Excavated Icosidodecahedron</h1>
+            <p>Constructing a regular-faced Stewart toroid by excavating an Icosidodecahedron.</p>
+        </header>
+
+        <div class="legend-panel interactive">
+            <h4>Face Legend</h4>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #ff4500;"></div>
+                <span>Pentagons (Red-Orange)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #1e90ff;"></div>
+                <span>Squares (Dodger Blue)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #ffd700;"></div>
+                <span>Triangles (Gold)</span>
+            </div>
+        </div>
+
+        <div class="controls-panel interactive">
+            <div class="step-info">
+                <h3 id="step-title">Step 1: The Icosidodecahedron (ID)</h3>
+                <p id="step-desc">Loading geometry...</p>
+            </div>
+
+            <div class="step-dots" id="step-dots-container">
+                <div class="step-dot active" data-step="1">1</div>
+                <div class="step-dot" data-step="2">2</div>
+                <div class="step-dot" data-step="3">3</div>
+                <div class="step-dot" data-step="4">4</div>
+                <div class="step-dot" data-step="5">5</div>
+                <div class="step-dot" data-step="6">6</div>
+                <div class="step-dot" data-step="7">7</div>
+                <div class="step-dot" data-step="8">8</div>
+                <div class="step-dot" data-step="9">9</div>
+            </div>
+
+            <div class="media-controls">
+                <button class="btn" id="btn-prev">Prev</button>
+                <button class="btn btn-primary" id="btn-play">Play</button>
+                <button class="btn" id="btn-next">Next</button>
+            </div>
+
+            <!-- Coloring Controls Row -->
+            <div class="media-controls" style="margin-bottom: 15px;">
+                <button class="btn" id="btn-random-color" style="background: linear-gradient(135deg, #8e44ad, #2980b9); font-weight: bold; flex-grow: 1.5;">🎨 Random Color</button>
+                <button class="btn" id="btn-reset-color" style="flex-grow: 1;">🔄 Reset</button>
+            </div>
+
+            <div class="slider-container">
+                <label for="timeline-slider">Timeline Progress</label>
+                <input type="range" id="timeline-slider" class="range-slider" min="1" max="9" step="0.005" value="1">
+            </div>
+
+            <div class="slider-container">
+                <label for="spin-slider">Auto-Spin Speed</label>
+                <input type="range" id="spin-slider" class="range-slider" min="0" max="0.02" step="0.001" value="0.003">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. SETUP THREE.JS SCENE ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xf4f4f6);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 6, 15);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxPolarAngle = Math.PI; // Unrestricted vertical orbit to inspect bottom tunnel opening
+
+        // --- 2. LIGHTING ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+
+        // Primary Directional Light
+        const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.85);
+        dirLight1.position.set(12, 18, 10);
+        dirLight1.castShadow = true;
+        dirLight1.shadow.mapSize.width = 1024;
+        dirLight1.shadow.mapSize.height = 1024;
+        scene.add(dirLight1);
+
+        // Soft secondary fill light from opposite angle
+        const dirLight2 = new THREE.DirectionalLight(0xaaccff, 0.3);
+        dirLight2.position.set(-10, 5, -10);
+        scene.add(dirLight2);
+
+        // Bottom-up fill light to illuminate the inside of the central tunnel
+        const dirLightUp = new THREE.DirectionalLight(0xffffff, 0.45);
+        dirLightUp.position.set(0, -15, 0);
+        scene.add(dirLightUp);
+
+        // Ground Grid
+        const gridHelper = new THREE.GridHelper(30, 30, 0xd0d0d5, 0xe2e2e8);
+        gridHelper.position.y = -5.0;
+        scene.add(gridHelper);
+
+        // --- 3. SCENE GROUPING ---
+        const sceneGroup = new THREE.Group();
+        scene.add(sceneGroup);
+
+        // --- 4. GEOMETRIC CONSTANTS & BUILDERS ---
+        const s = 2.0;                                // Edge length
+        const allFaces = [];                          // Face registry for graph-coloring calculation
+
+        // Helper to build polygon with high-contrast boundaries (no diagonal triangulation wireframes)
+        function createPolygonGroup(points, color, type) {
+            const group = new THREE.Group();
+
+            const geometry = new THREE.BufferGeometry();
+            const positionArray = [];
+            points.forEach(p => positionArray.push(p.x, p.y, p.z));
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(positionArray, 3));
+
+            let indices = [];
+            if (points.length === 3) {
+                indices = [0, 1, 2];
+            } else if (points.length === 4) {
+                indices = [0, 1, 2, 0, 2, 3];
+            } else if (points.length === 5) {
+                indices = [0, 1, 2, 0, 2, 3, 0, 3, 4];
+            }
+
+            geometry.setIndex(indices);
+            geometry.computeVertexNormals();
+
+            const material = new THREE.MeshStandardMaterial({
+                color: color,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 1.0,
+                roughness: 0.35,
+                metalness: 0.1,
+                polygonOffset: true,
+                polygonOffsetFactor: 1,
+                polygonOffsetUnits: 1
+            });
+
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            group.add(mesh);
+
+            // Clean, continuous outline
+            const linePoints = [...points, points[0]];
+            const lineGeometry = new THREE.BufferGeometry().setFromPoints(linePoints);
+            const lineMaterial = new THREE.LineBasicMaterial({
+                color: 0x121214,
+                transparent: true,
+                opacity: 1.0,
+                linewidth: 2
+            });
+            const line = new THREE.Line(lineGeometry, lineMaterial);
+            group.add(line);
+
+            allFaces.push({
+                group: group,
+                mesh: mesh,
+                line: line,
+                localPoints: points,
+                type: type, // 'ID', 'P5' or 'A5'
+                originalColor: color
+            });
+
+            return group;
+        }
+
+        // Programmatic mathematical outward winding solver for triangles
+        function createOrientedTriangle(A, B, C, color, type) {
+            const center = new THREE.Vector3().addVectors(A, B).add(C).multiplyScalar(1/3);
+            const radial = new THREE.Vector3(center.x, 0, center.z).normalize();
+            const normal = new THREE.Vector3().crossVectors(
+                new THREE.Vector3().subVectors(B, A),
+                new THREE.Vector3().subVectors(C, A)
+            );
+            if (normal.dot(radial) < 0) {
+                return createPolygonGroup([A, C, B], color, type);
+            } else {
+                return createPolygonGroup([A, B, C], color, type);
+            }
+        }
+
+        // Programmatic mathematical outward winding solver for quads
+        function createOrientedQuad(A, B, C, D, color, type) {
+            const center = new THREE.Vector3().addVectors(A, B).add(C).add(D).multiplyScalar(0.25);
+            const radial = new THREE.Vector3(center.x, 0, center.z).normalize();
+            const normal = new THREE.Vector3().crossVectors(
+                new THREE.Vector3().subVectors(B, A),
+                new THREE.Vector3().subVectors(C, A)
+            );
+            if (normal.dot(radial) < 0) {
+                return createPolygonGroup([D, C, B, A], color, type);
+            } else {
+                return createPolygonGroup([A, B, C, D], color, type);
+            }
+        }
+
+        // --- 5. GENERATE COMPONENT COORDINATES & GROUPS ---
+
+        // A. Icosidodecahedron (ID) Coordinate Generation
+        const phi = (1 + Math.sqrt(5)) / 2;
+        const I_verts = [
+            new THREE.Vector3(0, 2, 2 * phi),
+            new THREE.Vector3(0, -2, 2 * phi),
+            new THREE.Vector3(0, 2, -2 * phi),
+            new THREE.Vector3(0, -2, -2 * phi),
+            new THREE.Vector3(2, 2 * phi, 0),
+            new THREE.Vector3(-2, 2 * phi, 0),
+            new THREE.Vector3(2, -2 * phi, 0),
+            new THREE.Vector3(-2, -2 * phi, 0),
+            new THREE.Vector3(2 * phi, 0, 2),
+            new THREE.Vector3(-2 * phi, 0, 2),
+            new THREE.Vector3(2 * phi, 0, -2),
+            new THREE.Vector3(-2 * phi, 0, -2)
+        ];
+
+        // Find all 30 edges of icosahedron
+        const edges = [];
+        for (let i = 0; i < 12; i++) {
+            for (let j = i + 1; j < 12; j++) {
+                if (I_verts[i].distanceTo(I_verts[j]) < 4.01) {
+                    edges.push([i, j]);
+                }
+            }
+        }
+
+        // Midpoints form 30 vertices of the Icosidodecahedron
+        const ID_verts = edges.map(edge => {
+            return new THREE.Vector3().addVectors(I_verts[edge[0]], I_verts[edge[1]]).multiplyScalar(0.5);
+        });
+
+        // Align selected excavation axis (I_verts[0] -> I_verts[3]) to straight vertical Y-axis
+        const vSource = I_verts[0].clone().normalize();
+        const vTarget = new THREE.Vector3(0, 1, 0);
+        const q = new THREE.Quaternion().setFromUnitVectors(vSource, vTarget);
+
+        I_verts.forEach(v => v.applyQuaternion(q));
+        ID_verts.forEach(v => v.applyQuaternion(q));
+
+        function getEdgeIndex(u, v) {
+            for (let i = 0; i < edges.length; i++) {
+                const e = edges[i];
+                if ((e[0] === u && e[1] === v) || (e[0] === v && e[1] === u)) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        // 20 Triangles
+        const ID_triangles = [];
+        for (let i = 0; i < 12; i++) {
+            for (let j = i + 1; j < 12; j++) {
+                for (let k = j + 1; k < 12; k++) {
+                    const idx1 = getEdgeIndex(i, j);
+                    const idx2 = getEdgeIndex(j, k);
+                    const idx3 = getEdgeIndex(k, i);
+                    if (idx1 !== -1 && idx2 !== -1 && idx3 !== -1) {
+                        ID_triangles.push([idx1, idx2, idx3]);
+                    }
+                }
+            }
+        }
+
+        // 12 Pentagons
+        const ID_pentagons = [];
+        for (let i = 0; i < 12; i++) {
+            const neighbors = [];
+            for (let j = 0; j < 12; j++) {
+                if (i !== j && getEdgeIndex(i, j) !== -1) {
+                    neighbors.push(j);
+                }
+            }
+            // Rotational sort around vertex normal vector
+            const normal = I_verts[i].clone().normalize();
+            let u_axis = new THREE.Vector3(1, 0, 0).projectOnPlane(normal).normalize();
+            if (u_axis.lengthSq() < 0.001) {
+                u_axis.copy(new THREE.Vector3(0, 1, 0).projectOnPlane(normal).normalize());
+            }
+            const v_axis = new THREE.Vector3().crossVectors(normal, u_axis).normalize();
+
+            neighbors.sort((a, b) => {
+                const vecA = I_verts[a].clone().sub(I_verts[i]);
+                const vecB = I_verts[b].clone().sub(I_verts[i]);
+                const angleA = Math.atan2(vecA.dot(v_axis), vecA.dot(u_axis));
+                const angleB = Math.atan2(vecB.dot(v_axis), vecB.dot(u_axis));
+                return angleA - angleB;
+            });
+
+            ID_pentagons.push(neighbors.map(n => getEdgeIndex(i, n)));
+        }
+
+        // Symmetrical Equatorial Split Groups
+        const group_ID_top_half = new THREE.Group();
+        const group_ID_bottom_half = new THREE.Group();
+
+        const group_ID_top_cap = new THREE.Group();
+        const group_ID_bottom_cap = new THREE.Group();
+        const group_ID_top_sides = new THREE.Group();
+        const group_ID_bottom_sides = new THREE.Group();
+
+        group_ID_top_half.add(group_ID_top_cap);
+        group_ID_top_half.add(group_ID_top_sides);
+        group_ID_bottom_half.add(group_ID_bottom_cap);
+        group_ID_bottom_half.add(group_ID_bottom_sides);
+
+        sceneGroup.add(group_ID_top_half);
+        sceneGroup.add(group_ID_bottom_half);
+
+        // Separate and draw icosidodecahedron faces
+        // pentagons[0] is Top face, pentagons[3] is Bottom face (under rotated coordinates)
+        ID_pentagons.forEach((pent, idx) => {
+            const pts = pent.map(vIdx => ID_verts[vIdx]);
+            // Calculate center
+            const center = new THREE.Vector3();
+            pts.forEach(p => center.add(p));
+            center.divideScalar(pts.length);
+
+            if (idx === 0) {
+                // Top cap
+                group_ID_top_cap.add(createPolygonGroup(pts, 0xff4500, 'ID'));
+            } else if (idx === 3) {
+                // Bottom cap
+                group_ID_bottom_cap.add(createPolygonGroup(pts, 0xff4500, 'ID'));
+            } else {
+                // Side pentagons
+                if (center.y > 0) {
+                    group_ID_top_sides.add(createPolygonGroup(pts, 0xff4500, 'ID'));
+                } else {
+                    group_ID_bottom_sides.add(createPolygonGroup(pts, 0xff4500, 'ID'));
+                }
+            }
+        });
+
+        ID_triangles.forEach(tri => {
+            const pts = tri.map(vIdx => ID_verts[vIdx]);
+            // Calculate center
+            const center = new THREE.Vector3();
+            pts.forEach(p => center.add(p));
+            center.divideScalar(pts.length);
+
+            if (center.y > 0) {
+                group_ID_top_sides.add(createPolygonGroup(pts, 0xffd700, 'ID'));
+            } else {
+                group_ID_bottom_sides.add(createPolygonGroup(pts, 0xffd700, 'ID'));
+            }
+        });
+
+
+        // B. Redesigned Central Tunnel Construction (Pivot Assembly T)
+        // Correct Mathematical Sequence: P5 (prism) on top, A5 (antiprism) in center, P5 (prism) on bottom.
+        const H = ID_verts[ID_pentagons[0][0]].y;       // Distance to top pentagon face (~2.7528)
+        const h_mid = 0.85065;                          // Middle Antiprism boundary height (exactly half of h_antiprism ~1.7013)
+
+        // Locate the exact rotated boundary vertices of the top/bottom icosidodecahedron caps
+        const ID_top_pentagon_verts = ID_pentagons[0].map(vIdx => ID_verts[vIdx]);
+        const ID_bottom_pentagon_verts = ID_pentagons[3].map(vIdx => ID_verts[vIdx]);
+
+        // Define internal boundary rings for the central antiprism
+        const P5_mid_top_verts = ID_top_pentagon_verts.map(v => new THREE.Vector3(v.x, h_mid, v.z));
+        const P5_mid_bottom_verts = ID_bottom_pentagon_verts.map(v => new THREE.Vector3(v.x, -h_mid, v.z));
+
+        // 1. Top Pentagonal Prism P5
+        const groupP5_top_sides = new THREE.Group();
+        const groupP5_top_caps = new THREE.Group();
+        groupP5_top_caps.add(createPolygonGroup(ID_top_pentagon_verts, 0xff4500, 'P5_top')); // top outer cap
+        groupP5_top_caps.add(createPolygonGroup([P5_mid_top_verts[4], P5_mid_top_verts[3], P5_mid_top_verts[2], P5_mid_top_verts[1], P5_mid_top_verts[0]], 0xff4500, 'P5_top')); // top inner joint
+        for (let i = 0; i < 5; i++) {
+            const n = (i + 1) % 5;
+            groupP5_top_sides.add(createOrientedQuad(
+                P5_mid_top_verts[i], P5_mid_top_verts[n], ID_top_pentagon_verts[n], ID_top_pentagon_verts[i],
+                0x1e90ff, 'P5_top'
+            ));
+        }
+        const groupP5_top = new THREE.Group();
+        groupP5_top.add(groupP5_top_sides);
+        groupP5_top.add(groupP5_top_caps);
+
+        // 2. Bottom Pentagonal Prism P5
+        const groupP5_bottom_sides = new THREE.Group();
+        const groupP5_bottom_caps = new THREE.Group();
+        groupP5_bottom_caps.add(createPolygonGroup([ID_bottom_pentagon_verts[4], ID_bottom_pentagon_verts[3], ID_bottom_pentagon_verts[2], ID_bottom_pentagon_verts[1], ID_bottom_pentagon_verts[0]], 0xff4500, 'P5_bottom')); // bottom outer cap
+        groupP5_bottom_caps.add(createPolygonGroup(P5_mid_bottom_verts, 0xff4500, 'P5_bottom')); // bottom inner joint
+        for (let i = 0; i < 5; i++) {
+            const n = (i + 1) % 5;
+            groupP5_bottom_sides.add(createOrientedQuad(
+                ID_bottom_pentagon_verts[i], ID_bottom_pentagon_verts[n], P5_mid_bottom_verts[n], P5_mid_bottom_verts[i],
+                0x1e90ff, 'P5_bottom'
+            ));
+        }
+        const groupP5_bottom = new THREE.Group();
+        groupP5_bottom.add(groupP5_bottom_sides);
+        groupP5_bottom.add(groupP5_bottom_caps);
+
+        // 3. Central Pentagonal Antiprism A5 (Perfect Twisted Segment)
+        const groupA5_sides = new THREE.Group();
+        const groupA5_caps = new THREE.Group();
+        groupA5_caps.add(createPolygonGroup(P5_mid_top_verts, 0xff4500, 'A5_mid'));
+        groupA5_caps.add(createPolygonGroup([P5_mid_bottom_verts[4], P5_mid_bottom_verts[3], P5_mid_bottom_verts[2], P5_mid_bottom_verts[1], P5_mid_bottom_verts[0]], 0xff4500, 'A5_mid'));
+
+        // Build side equilateral triangles connecting the offset rings with perfect outwards winding
+        for (let i = 0; i < 5; i++) {
+            const n = (i + 1) % 5;
+            const T_i = P5_mid_top_verts[i];
+            const T_n = P5_mid_top_verts[n];
+            const B_i = P5_mid_bottom_verts[i];
+            const B_n = P5_mid_bottom_verts[n];
+
+            // Downward pointing triangles
+            const midT = new THREE.Vector3().addVectors(T_i, T_n).multiplyScalar(0.5);
+            let closestBIdx = 0, minDistB = Infinity;
+            for (let j = 0; j < 5; j++) {
+                const dist = midT.distanceTo(P5_mid_bottom_verts[j]);
+                if (dist < minDistB) {
+                    minDistB = dist;
+                    closestBIdx = j;
+                }
+            }
+            groupA5_sides.add(createOrientedTriangle(T_i, T_n, P5_mid_bottom_verts[closestBIdx], 0xffd700, 'A5_mid'));
+
+            // Upward pointing triangles
+            const midB = new THREE.Vector3().addVectors(B_i, B_n).multiplyScalar(0.5);
+            let closestTIdx = 0, minDistT = Infinity;
+            for (let k = 0; k < 5; k++) {
+                const dist = midB.distanceTo(P5_mid_top_verts[k]);
+                if (dist < minDistT) {
+                    minDistT = dist;
+                    closestTIdx = k;
+                }
+            }
+            groupA5_sides.add(createOrientedTriangle(B_i, B_n, P5_mid_top_verts[closestTIdx], 0xffd700, 'A5_mid'));
+        }
+        const groupA5 = new THREE.Group();
+        groupA5.add(groupA5_sides);
+        groupA5.add(groupA5_caps);
+
+        // Combined Pivot Assembly T
+        const pivotT = new THREE.Group();
+        pivotT.add(groupA5);
+        pivotT.add(groupP5_top);
+        pivotT.add(groupP5_bottom);
+        sceneGroup.add(pivotT);
+
+
+        // --- 5D. GRAPH BUILDING & PROPER COLORING ---
+        const adjacency = Array(allFaces.length).fill(null).map(() => []);
+
+        // Compute vertex edge adjacency based on final step-9 merged positions
+        function setupFaceAdjacency() {
+            const uniqueVerts = [];
+            function getWeldedIndex(v) {
+                for (let i = 0; i < uniqueVerts.length; i++) {
+                    if (v.distanceTo(uniqueVerts[i]) < 0.01) {
+                        return i;
+                    }
+                }
+                uniqueVerts.push(v.clone());
+                return uniqueVerts.length - 1;
+            }
+
+            allFaces.forEach((face) => {
+                face.weldedIndices = face.localPoints.map(v => getWeldedIndex(v));
+            });
+
+            // Map each edge to sharing face indices
+            const edgeToFaces = {};
+            allFaces.forEach((face, fIdx) => {
+                const len = face.weldedIndices.length;
+                for (let i = 0; i < len; i++) {
+                    const u = face.weldedIndices[i];
+                    const v = face.weldedIndices[(i + 1) % len];
+                    const edgeKey = Math.min(u, v) + "_" + Math.max(u, v);
+                    if (!edgeToFaces[edgeKey]) {
+                        edgeToFaces[edgeKey] = [];
+                    }
+                    edgeToFaces[edgeKey].push(fIdx);
+                }
+            });
+
+            // Build bidirectional adjacency list
+            for (const edgeKey in edgeToFaces) {
+                const sharing = edgeToFaces[edgeKey];
+                if (sharing.length > 1) {
+                    for (let i = 0; i < sharing.length; i++) {
+                        for (let j = i + 1; j < sharing.length; j++) {
+                            const f1 = sharing[i];
+                            const f2 = sharing[j];
+                            if (!adjacency[f1].includes(f2)) adjacency[f1].push(f2);
+                            if (!adjacency[f2].includes(f1)) adjacency[f2].push(f1);
+                        }
+                    }
+                }
+            }
+        }
+
+        const COLOR_PALETTE = [
+            0xff4500, // Red-Orange
+            0x1e90ff, // Dodger Blue
+            0xffd700, // Gold/Yellow
+            0x2ecc71, // Emerald Green
+            0x9b59b6, // Amethyst Purple
+            0xff6b81  // Coral Pink
+        ];
+
+        // Random proper map coloring using greedy coloring on shuffled face vertices
+        function applyRandomProperColoring() {
+            const numFaces = allFaces.length;
+            const chosenColors = Array(numFaces).fill(-1);
+
+            const faceIndices = Array.from({ length: numFaces }, (_, i) => i);
+            for (let i = faceIndices.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [faceIndices[i], faceIndices[j]] = [faceIndices[j], faceIndices[i]];
+            }
+
+            const palette = [...COLOR_PALETTE];
+            for (let i = palette.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [palette[i], palette[j]] = [palette[j], palette[i]];
+            }
+
+            faceIndices.forEach(fIdx => {
+                const blockedColors = adjacency[fIdx]
+                    .map(nIdx => chosenColors[nIdx])
+                    .filter(c => c !== -1);
+
+                let targetColor = null;
+                for (let i = 0; i < palette.length; i++) {
+                    const col = palette[i];
+                    if (!blockedColors.includes(col)) {
+                        targetColor = col;
+                        break;
+                    }
+                }
+                
+                if (targetColor === null) {
+                    targetColor = palette[0];
+                }
+
+                chosenColors[fIdx] = targetColor;
+            });
+
+            allFaces.forEach((face, fIdx) => {
+                face.mesh.material.color.setHex(chosenColors[fIdx]);
+                face.mesh.material.needsUpdate = true;
+            });
+        }
+
+        // Reset to default textbook color-coding
+        function resetColoring() {
+            allFaces.forEach(face => {
+                face.mesh.material.color.setHex(face.originalColor);
+                face.mesh.material.needsUpdate = true;
+            });
+        }
+
+
+        // --- 6. ANIMATION LOGIC & INTERPOLATION ---
+
+        // Helper to recursively adjust opacities
+        function setOpacity(obj, opacity) {
+            obj.traverse((child) => {
+                if (child.material) {
+                    child.material.opacity = opacity;
+                    child.material.needsUpdate = true;
+                    child.visible = opacity > 0;
+                }
+            });
+        }
+
+        const stepDetails = {
+            1: {
+                title: "Step 1: The Icosidodecahedron (ID)",
+                desc: "We start with a regular Icosidodecahedron. It features 12 regular pentagonal faces (red-orange) and 20 regular triangular faces (gold) arranged in icosadodecahedral symmetry."
+            },
+            2: {
+                title: "Step 2: Excavating the Caps (ID')",
+                desc: "Two opposite, parallel pentagonal caps (top and bottom) are removed to hollow out the inner chamber."
+            },
+            3: {
+                title: "Step 3: Splitting along the Equator",
+                desc: "To prevent obstruction during assembly, the top half of the excavated icosidodecahedron slides horizontally along the decagonal equator, fully exposing the interior."
+            },
+            4: {
+                title: "Step 4: Introducing Pentagonal Antiprism A5",
+                desc: "At the side, a regular Pentagonal Antiprism (A5) is brought in to serve as the structural center of our excavation tunnel."
+            },
+            5: {
+                title: "Step 5: Opening Antiprism Shell A5'",
+                desc: "The top and bottom parallel pentagonal faces of the antiprism are removed, converting it into a hollow, twisted triangular band."
+            },
+            6: {
+                title: "Step 6: Assembling the Tunnel Core",
+                desc: "Two Pentagonal Prisms (P5) and a central Pentagonal Antiprism (A5) are aligned and docked together at the side to create the complete, twisted tunnel assembly T."
+            },
+            7: {
+                title: "Step 7: Positioning the Tunnel",
+                desc: "The completed tunnel assembly T slides horizontally and hovers directly above the open bottom half of the excavated icosidodecahedron."
+            },
+            8: {
+                title: "Step 8: Dropping the Tunnel (No Obstruction)",
+                desc: "The tunnel assembly T is dropped straight down into the bottom half of the icosidodecahedron. Since the top half is shifted away, there is absolutely zero geometric collision."
+            },
+            9: {
+                title: "Step 9: Rejoining the Halves!",
+                desc: "Finally, the top half of the icosidodecahedron lifts vertically, slides horizontally above the tunnel core, and drops straight down to lock the assembly, completing the regular-faced Stewart Toroid!"
+            }
+        };
+
+        function updateTimeline(p) {
+            p = Math.max(1, Math.min(9, p));
+
+            // Default State Reset
+            pivotT.position.set(6.0, 0, 0); // Position off-center
+            groupA5.visible = false;
+            groupP5_top.visible = false;
+            groupP5_bottom.visible = false;
+
+            // Reset Subgroup offsets
+            groupP5_top.position.set(0, 4.0, 0); // Offset upwards
+            groupP5_bottom.position.set(0, -4.0, 0); // Offset downwards
+
+            // Reset ID half positions
+            group_ID_top_half.position.set(0, 0, 0);
+            group_ID_bottom_half.position.set(0, 0, 0);
+
+            setOpacity(group_ID_top_sides, 1.0);
+            setOpacity(group_ID_top_cap, 1.0);
+            setOpacity(group_ID_bottom_sides, 1.0);
+            setOpacity(group_ID_bottom_cap, 1.0);
+            setOpacity(groupA5_sides, 1.0);
+            setOpacity(groupA5_caps, 1.0);
+            setOpacity(groupP5_top_sides, 1.0);
+            setOpacity(groupP5_top_caps, 1.0);
+            setOpacity(groupP5_bottom_sides, 1.0);
+            setOpacity(groupP5_bottom_caps, 1.0);
+
+            if (p < 2.0) {
+                // Step 1 -> 2: ID top and bottom caps fade out
+                const t = p - 1.0;
+                setOpacity(group_ID_top_cap, 1.0 - t);
+                setOpacity(group_ID_bottom_cap, 1.0 - t);
+            } 
+            else if (p < 3.0) {
+                // Step 2 -> 3: Top half of ID' slides horizontally along Z-axis
+                const t = p - 2.0;
+                setOpacity(group_ID_top_cap, 0.0);
+                setOpacity(group_ID_bottom_cap, 0.0);
+
+                // Slide top half along Z axis to z = 5.0
+                group_ID_top_half.position.z = 5.0 * t;
+            } 
+            else if (p < 4.0) {
+                // Step 3 -> 4: Introduce Pentagonal Antiprism A5
+                const t = p - 3.0;
+                setOpacity(group_ID_top_cap, 0.0);
+                setOpacity(group_ID_bottom_cap, 0.0);
+                group_ID_top_half.position.z = 5.0; // Stay shifted
+
+                groupA5.visible = true;
+                setOpacity(groupA5_sides, t);
+                setOpacity(groupA5_caps, t);
+            } 
+            else if (p < 5.0) {
+                // Step 4 -> 5: Remove Antiprism caps to make shell A5'
+                const t = p - 4.0;
+                setOpacity(group_ID_top_cap, 0.0);
+                setOpacity(group_ID_bottom_cap, 0.0);
+                group_ID_top_half.position.z = 5.0;
+
+                groupA5.visible = true;
+                setOpacity(groupA5_sides, 1.0);
+                setOpacity(groupA5_caps, 1.0 - t);
+            } 
+            else if (p < 6.0) {
+                // Step 5 -> 6: Introduce two Pentagonal Prisms (P5)
+                const t = p - 5.0;
+                setOpacity(group_ID_top_cap, 0.0);
+                setOpacity(group_ID_bottom_cap, 0.0);
+                group_ID_top_half.position.z = 5.0;
+
+                groupA5.visible = true;
+                setOpacity(groupA5_sides, 1.0);
+                setOpacity(groupA5_caps, 0.0);
+
+                groupP5_top.visible = true;
+                groupP5_bottom.visible = true;
+                setOpacity(groupP5_top_sides, t);
+                setOpacity(groupP5_top_caps, 1.0 - t);
+                setOpacity(groupP5_bottom_sides, t);
+                setOpacity(groupP5_bottom_caps, 1.0 - t);
+            } 
+            else if (p < 7.0) {
+                // Step 6 -> 7: Slide and dock prism tubes C5 vertically onto A5' to make complete tunnel T
+                const t = p - 6.0;
+                setOpacity(group_ID_top_cap, 0.0);
+                setOpacity(group_ID_bottom_cap, 0.0);
+                group_ID_top_half.position.z = 5.0;
+
+                groupA5.visible = true;
+                setOpacity(groupA5_sides, 1.0);
+                setOpacity(groupA5_caps, 0.0);
+
+                groupP5_top.visible = true;
+                groupP5_bottom.visible = true;
+                setOpacity(groupP5_top_sides, 1.0);
+                setOpacity(groupP5_top_caps, 0.0);
+                setOpacity(groupP5_bottom_sides, 1.0);
+                setOpacity(groupP5_bottom_caps, 0.0);
+
+                // Interpolate vertical offsets from 4.0 -> 0.0
+                groupP5_top.position.y = 4.0 * (1.0 - t);
+                groupP5_bottom.position.y = -4.0 * (1.0 - t);
+            } 
+            else if (p < 8.0) {
+                // Step 7 -> 8: Slide tunnel T horizontally to center (x = 0) and drop straight down into bottom half
+                setOpacity(group_ID_top_cap, 0.0);
+                setOpacity(group_ID_bottom_cap, 0.0);
+                group_ID_top_half.position.z = 5.0;
+
+                groupA5.visible = true;
+                setOpacity(groupA5_sides, 1.0);
+                setOpacity(groupA5_caps, 0.0);
+
+                groupP5_top.visible = true;
+                groupP5_bottom.visible = true;
+                setOpacity(groupP5_top_sides, 1.0);
+                setOpacity(groupP5_top_caps, 0.0);
+                setOpacity(groupP5_bottom_sides, 1.0);
+                setOpacity(groupP5_bottom_caps, 0.0);
+
+                groupP5_top.position.set(0, 0, 0);
+                groupP5_bottom.position.set(0, 0, 0);
+
+                // Split Step 7->8 into slide (first half) and drop (second half)
+                const t = p - 7.0;
+                if (t < 0.5) {
+                    // Slide horizontally: x goes 6.0 -> 0.0, y goes 0.0 -> 6.0 (hover height)
+                    const tSlide = t * 2.0;
+                    pivotT.position.x = 6.0 * (1.0 - tSlide);
+                    pivotT.position.y = 6.0 * tSlide;
+                } else {
+                    // Drop vertically: y goes 6.0 -> 0.0
+                    const tDrop = (t - 0.5) * 2.0;
+                    pivotT.position.x = 0;
+                    pivotT.position.y = 6.0 * (1.0 - tDrop);
+                }
+            } 
+            else {
+                // Step 8 -> 9: Lowered assembly T remains at center (y = 0).
+                // Top half of ID' lifts vertically to clear T, slides horizontally to center, and drops down.
+                const t = p - 8.0;
+                setOpacity(group_ID_top_cap, 0.0);
+                setOpacity(group_ID_bottom_cap, 0.0);
+
+                groupA5.visible = true;
+                setOpacity(groupA5_sides, 1.0);
+                setOpacity(groupA5_caps, 0.0);
+
+                groupP5_top.visible = true;
+                groupP5_bottom.visible = true;
+                setOpacity(groupP5_top_sides, 1.0);
+                setOpacity(groupP5_top_caps, 0.0);
+                setOpacity(groupP5_bottom_sides, 1.0);
+                setOpacity(groupP5_bottom_caps, 0.0);
+
+                groupP5_top.position.set(0, 0, 0);
+                groupP5_bottom.position.set(0, 0, 0);
+
+                pivotT.position.x = 0;
+                pivotT.position.y = 0;
+
+                // 3-Stage Clearance Assembly Sequence:
+                if (t < 0.333) {
+                    // Stage 1: Lift top half vertically from y = 0.0 to y = 5.0 (at z = 5.0)
+                    const t1 = t / 0.333;
+                    group_ID_top_half.position.y = 5.0 * t1;
+                    group_ID_top_half.position.z = 5.0;
+                } else if (t < 0.666) {
+                    // Stage 2: Slide horizontally above tunnel T from z = 5.0 to z = 0.0 (at y = 5.0)
+                    const t2 = (t - 0.333) / 0.333;
+                    group_ID_top_half.position.y = 5.0;
+                    group_ID_top_half.position.z = 5.0 * (1.0 - t2);
+                } else {
+                    // Stage 3: Drop vertically over top of T from y = 5.0 to y = 0.0 (at z = 0.0)
+                    const t3 = (t - 0.666) / 0.334;
+                    group_ID_top_half.position.y = 5.0 * (1.0 - t3);
+                    group_ID_top_half.position.z = 0.0;
+                }
+            }
+
+            // Update DOM Details
+            const currentStepInt = Math.floor(p);
+            const data = stepDetails[currentStepInt] || stepDetails[9];
+            document.getElementById('step-title').innerText = data.title;
+            document.getElementById('step-desc').innerText = data.desc;
+
+            // Highlight Step Dot in UI
+            document.querySelectorAll('.step-dot').forEach(dot => {
+                const dotStep = parseInt(dot.getAttribute('data-step'));
+                if (dotStep === currentStepInt) {
+                    dot.classList.add('active');
+                } else {
+                    dot.classList.remove('active');
+                }
+            });
+        }
+
+
+        // --- 7. PLAYBACK CONTROLS ---
+        let progress = 1.0;
+        let isPlaying = false;
+        let spinSpeed = 0.003;
+
+        const slider = document.getElementById('timeline-slider');
+        const spinSlider = document.getElementById('spin-slider');
+        const playBtn = document.getElementById('btn-play');
+        const prevBtn = document.getElementById('btn-prev');
+        const nextBtn = document.getElementById('btn-next');
+        const dotsContainer = document.getElementById('step-dots-container');
+
+        const btnRandomColor = document.getElementById('btn-random-color');
+        const btnResetColor = document.getElementById('btn-reset-color');
+
+        slider.addEventListener('input', (e) => {
+            progress = parseFloat(e.target.value);
+            updateTimeline(progress);
+        });
+
+        spinSlider.addEventListener('input', (e) => {
+            spinSpeed = parseFloat(e.target.value);
+        });
+
+        playBtn.addEventListener('click', () => {
+            isPlaying = !isPlaying;
+            if (isPlaying) {
+                playBtn.innerText = "Pause";
+                playBtn.classList.add('btn-primary');
+                if (progress >= 9.0) {
+                    progress = 1.0;
+                    slider.value = progress;
+                }
+            } else {
+                playBtn.innerText = "Play";
+                playBtn.classList.remove('btn-primary');
+            }
+        });
+
+        prevBtn.addEventListener('click', () => {
+            isPlaying = false;
+            playBtn.innerText = "Play";
+            playBtn.classList.remove('btn-primary');
+            
+            const currentFloor = Math.floor(progress);
+            let prevStep = currentFloor;
+            if (progress === currentFloor && currentFloor > 1) {
+                prevStep = currentFloor - 1;
+            }
+            progress = Math.max(1.0, prevStep);
+            slider.value = progress;
+            updateTimeline(progress);
+        });
+
+        nextBtn.addEventListener('click', () => {
+            isPlaying = false;
+            playBtn.innerText = "Play";
+            playBtn.classList.remove('btn-primary');
+
+            const currentFloor = Math.floor(progress);
+            progress = Math.min(9.0, currentFloor + 1);
+            slider.value = progress;
+            updateTimeline(progress);
+        });
+
+        dotsContainer.addEventListener('click', (e) => {
+            if (e.target.classList.contains('step-dot')) {
+                isPlaying = false;
+                playBtn.innerText = "Play";
+                playBtn.classList.remove('btn-primary');
+
+                const targetStep = parseInt(e.target.getAttribute('data-step'));
+                progress = targetStep;
+                slider.value = progress;
+                updateTimeline(progress);
+            }
+        });
+
+        btnRandomColor.addEventListener('click', () => {
+            applyRandomProperColoring();
+        });
+
+        btnResetColor.addEventListener('click', () => {
+            resetColoring();
+        });
+
+
+        // --- 8. ANIMATION LOOP ---
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (isPlaying) {
+                progress += 0.4 * clock.getDelta();
+                if (progress >= 9.0) {
+                    progress = 9.0;
+                    isPlaying = false;
+                    playBtn.innerText = "Play";
+                    playBtn.classList.remove('btn-primary');
+                }
+                slider.value = progress;
+                updateTimeline(progress);
+            } else {
+                clock.getDelta();
+            }
+
+            if (spinSpeed > 0) {
+                sceneGroup.rotation.y += spinSpeed;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.onload = function() {
+            setupFaceAdjacency(); // Analyze topology once
+            updateTimeline(progress);
+            animate();
+        }
+
+        // --- 9. RESPONSIVE DESIGN ---
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        });
+
+    </script>
+</body>
+</html>
